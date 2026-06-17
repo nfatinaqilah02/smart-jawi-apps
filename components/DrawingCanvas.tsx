@@ -1,5 +1,12 @@
 import { Image } from 'expo-image';
-import { forwardRef, useImperativeHandle, useRef, useState, type ComponentRef } from 'react';
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentRef,
+  type LayoutChangeEvent,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
@@ -16,6 +23,11 @@ export interface DrawingCanvasHandle {
 interface Point {
   x: number;
   y: number;
+}
+
+interface CanvasLayout {
+  width: number;
+  height: number;
 }
 
 interface DrawingCanvasProps {
@@ -57,6 +69,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
     ref
   ) {
     const viewShotRef = useRef<ComponentRef<typeof ViewShot>>(null);
+    const [layout, setLayout] = useState<CanvasLayout>({ width: 0, height: 0 });
     const [finishedPaths, setFinishedPaths] = useState<string[]>([]);
     const [activePath, setActivePath] = useState('');
     const currentPoints = useRef<Point[]>([]);
@@ -79,6 +92,13 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
         return strokeCountRef.current > 0 || activePath.length > 0;
       },
     }));
+
+    const handleLayout = (event: LayoutChangeEvent) => {
+      const { width, height } = event.nativeEvent.layout;
+      if (width > 0 && height > 0) {
+        setLayout({ width, height });
+      }
+    };
 
     const panGesture = Gesture.Pan()
       .minDistance(0)
@@ -111,53 +131,58 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
       })
       .runOnJS(true);
 
+    const isReady = layout.width > 0 && layout.height > 0;
+
     return (
-      <View style={styles.wrapper}>
-        {templateSource ? (
+      <View style={styles.wrapper} onLayout={handleLayout}>
+        {templateSource && isReady ? (
           <Image
             source={{
               uri: templateSource.uri,
               headers: templateSource.headers,
             }}
-            style={styles.guideLayer}
+            style={[styles.guideLayer, layout]}
             contentFit="fill"
             transition={200}
           />
         ) : null}
 
-        <ViewShot
-          ref={viewShotRef}
-          style={styles.drawingLayer}
-          options={{ format: 'png', quality: 1, result: 'tmpfile' }}
-        >
-          <GestureDetector gesture={panGesture}>
-            <View style={styles.strokeSurface}>
-              <Svg style={StyleSheet.absoluteFill}>
-                {finishedPaths.map((path, index) => (
-                  <Path
-                    key={`finished-${index}`}
-                    d={path}
-                    stroke={inkColor}
-                    strokeWidth={strokeWidth}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                ))}
-                {activePath ? (
-                  <Path
-                    d={activePath}
-                    stroke={inkColor}
-                    strokeWidth={strokeWidth}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                ) : null}
-              </Svg>
-            </View>
-          </GestureDetector>
-        </ViewShot>
+        {isReady ? (
+          <ViewShot
+            ref={viewShotRef}
+            style={[styles.drawingLayer, layout]}
+            collapsable={false}
+            options={{ format: 'png', quality: 1, result: 'tmpfile' }}
+          >
+            <GestureDetector gesture={panGesture}>
+              <View style={[styles.strokeSurface, layout]}>
+                <Svg width={layout.width} height={layout.height}>
+                  {finishedPaths.map((path, index) => (
+                    <Path
+                      key={`finished-${index}`}
+                      d={path}
+                      stroke={inkColor}
+                      strokeWidth={strokeWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  ))}
+                  {activePath ? (
+                    <Path
+                      d={activePath}
+                      stroke={inkColor}
+                      strokeWidth={strokeWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  ) : null}
+                </Svg>
+              </View>
+            </GestureDetector>
+          </ViewShot>
+        ) : null}
       </View>
     );
   }
@@ -172,13 +197,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   guideLayer: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
   drawingLayer: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
   strokeSurface: {
-    flex: 1,
     backgroundColor: 'transparent',
   },
 });

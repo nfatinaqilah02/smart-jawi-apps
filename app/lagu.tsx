@@ -28,14 +28,14 @@ export default function QuizScreen() {
             </Text>
           </Pressable>
 
-          <Pressable
+          {/* <Pressable
             style={styles.button}
             onPress={() => router.push('/lagu_nombor')}
           >
             <Text style={styles.nomborText}>
               LAGU NOMBOR JAWI
             </Text>
-          </Pressable>
+          </Pressable> */}
 
           <Pressable
             style={styles.button}

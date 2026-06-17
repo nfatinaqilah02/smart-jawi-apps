@@ -1,14 +1,50 @@
-import { useRouter } from 'expo-router';
+import { ProgressCard } from '@/components/ProgressCard';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ImageBackground,
   Pressable,
   StyleSheet,
   Text,
-  View,
+  View
 } from 'react-native';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { getProgress } from '@/lib/api/progress';
+import type { Progress } from '@/lib/api/types';
+import { AppRoutes } from '@/lib/navigation';
 
 export default function QuizScreen() {
   const router = useRouter();
+  const { isLoading: authLoading, error: authError } = useAuth();
+  const [speechProgress, setSpeechProgress] = useState<Progress | null>(null);
+  const [writingProgress, setWritingProgress] = useState<Progress | null>(null);
+  const [progressLoading, setProgressLoading] = useState(true);
+
+  const loadProgress = useCallback(async () => {
+    setProgressLoading(true);
+    try {
+      const [speech, writing] = await Promise.all([
+        getProgress('speech'),
+        getProgress('writing'),
+      ]);
+      setSpeechProgress(speech);
+      setWritingProgress(writing);
+    } catch {
+      setSpeechProgress(null);
+      setWritingProgress(null);
+    } finally {
+      setProgressLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+      useCallback(() => {
+        if (!authLoading) {
+          loadProgress();
+        }
+      }, [authLoading, loadProgress])
+    );
 
   return (
     <ImageBackground
@@ -45,6 +81,24 @@ export default function QuizScreen() {
               BELAJAR MENGEJA
             </Text>
           </Pressable>
+          
+          <ProgressCard
+            label="Latihan Sebut Huruf"
+            completed={speechProgress?.completed ?? 0}
+            total={speechProgress?.total ?? 0}
+            percentage={speechProgress?.percentage ?? 0}
+            loading={progressLoading}
+            onPress={() => router.push(AppRoutes.speechGame)}
+          />
+  
+          <ProgressCard
+            label="Latihan Tulis Huruf"
+            completed={writingProgress?.completed ?? 0}
+            total={writingProgress?.total ?? 0}
+            percentage={writingProgress?.percentage ?? 0}
+            loading={progressLoading}
+            onPress={() => router.push(AppRoutes.writingGame)}
+          />
 
         </View>
       </View>

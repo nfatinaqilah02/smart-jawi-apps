@@ -64,6 +64,8 @@ export default function SpeechLettersScreen() {
         data={letters}
         keyExtractor={(item) => String(item.id)}
         numColumns={3}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
           <Pressable
@@ -84,7 +86,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#9fe8ff',
-    padding: 16,
     paddingTop: 48,
   },
   centered: {

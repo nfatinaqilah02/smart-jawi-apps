@@ -1,168 +1,168 @@
-import { ProgressCard } from '@/components/ProgressCard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ImageBackground,
-  Pressable,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
+import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { getProgress } from '@/lib/api/progress';
 import type { Progress } from '@/lib/api/types';
 import { AppRoutes } from '@/lib/navigation';
 
-export default function QuizScreen() {
-  const router = useRouter();
-  const { isLoading: authLoading, error: authError } = useAuth();
-  const [speechProgress, setSpeechProgress] = useState<Progress | null>(null);
-  const [writingProgress, setWritingProgress] = useState<Progress | null>(null);
-  const [progressLoading, setProgressLoading] = useState(true);
-
-  const loadProgress = useCallback(async () => {
-    setProgressLoading(true);
-    try {
-      const [speech, writing] = await Promise.all([
-        getProgress('speech'),
-        getProgress('writing'),
-      ]);
-      setSpeechProgress(speech);
-      setWritingProgress(writing);
-    } catch {
-      setSpeechProgress(null);
-      setWritingProgress(null);
-    } finally {
-      setProgressLoading(false);
-    }
-  }, []);
-
-  useFocusEffect(
-      useCallback(() => {
-        if (!authLoading) {
-          loadProgress();
-        }
-      }, [authLoading, loadProgress])
-    );
-
+function ActivityCard({ title, subtitle, color, icon, onPress }) {
   return (
-    <ImageBackground
-      source={require('../assets/images/home_bg.png')}
-      style={styles.background}
-      resizeMode="stretch"
-    >
-      <View style={styles.overlay}>
-        <View style={styles.buttonContainer}>
-
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/quiz_padankan')}
-          >
-            <Text style={styles.hurufText}>
-              PADANKAN HURUF
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/quiz_dengar')}
-          >
-            <Text style={styles.nomborText}>
-              DENGAR & PILIH
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/quiz_mengeja')}
-          >
-            <Text style={styles.sukuText}>
-              BELAJAR MENGEJA
-            </Text>
-          </Pressable>
-          
-          <ProgressCard
-            label="Latihan Sebut Huruf"
-            completed={speechProgress?.completed ?? 0}
-            total={speechProgress?.total ?? 0}
-            percentage={speechProgress?.percentage ?? 0}
-            loading={progressLoading}
-            onPress={() => router.push(AppRoutes.speechGame)}
-          />
-  
-          <ProgressCard
-            label="Latihan Tulis Huruf"
-            completed={writingProgress?.completed ?? 0}
-            total={writingProgress?.total ?? 0}
-            percentage={writingProgress?.percentage ?? 0}
-            loading={progressLoading}
-            onPress={() => router.push(AppRoutes.writingGame)}
-          />
-
-        </View>
+    <Pressable style={[styles.card, { backgroundColor: color }]} onPress={onPress}>
+      
+      {/* TEXT */}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{title}</Text>
+        {/* {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null} */}
       </View>
-    </ImageBackground>
+
+      {/* ICON */}
+      <Image source={icon} style={styles.icon} resizeMode="contain" />
+    </Pressable>
   );
 }
 
+export default function QuizScreen() {
+  const router = useRouter();
+  const { isLoading: authLoading } = useAuth();
+
+  const [speechProgress, setSpeechProgress] = useState<Progress | null>(null);
+  const [writingProgress, setWritingProgress] = useState<Progress | null>(null);
+
+  const loadProgress = useCallback(async () => {
+    const [speech, writing] = await Promise.all([
+      getProgress('speech'),
+      getProgress('writing'),
+    ]);
+
+    setSpeechProgress(speech);
+    setWritingProgress(writing);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!authLoading) loadProgress();
+    }, [authLoading, loadProgress])
+  );
+
+  return (
+    <ImageBackground
+      source={require('../assets/images/index/bg2.jpg')}
+      style={styles.background}
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover"
+    >
+      <ScrollView contentContainerStyle={styles.container}>
+
+        <Text style={styles.header}>Aktiviti 🎮</Text>
+
+        {/* ACTIVITIES (ALL SAME STYLE) */}
+
+        <ActivityCard
+          title="Padankan Huruf"
+          subtitle="Cocokkan huruf dengan gambar"
+          color="#FDE047"
+          icon={require('../assets/images/index/puzzle.png')}
+          onPress={() => router.push('/quiz_padankan')}
+        />
+
+        <ActivityCard
+          title="Dengar & Pilih"
+          subtitle="Latih pendengaran Jawi"
+          color="#7DD3FC"
+          icon={require('../assets/images/index/spelling.png')}
+          onPress={() => router.push('/quiz_dengar')}
+        />
+
+        <ActivityCard
+          title="Belajar Mengeja"
+          subtitle="Ejaan perkataan Jawi"
+          color="#86EFAC"
+          icon={require('../assets/images/index/listening.png')}
+          onPress={() => router.push('/quiz_mengeja')}
+        />
+
+        {/* Progress ALSO becomes activity cards */}
+        <ActivityCard
+          title="Sebut Huruf"
+          subtitle={`${speechProgress?.completed ?? 0}/${speechProgress?.total ?? 0}`}
+          color="#A78BFA"
+          icon={require('../assets/images/index/talk.png')}
+          onPress={() => router.push(AppRoutes.speechGame)}
+        />
+
+        <ActivityCard
+          title="Tulis Huruf"
+          subtitle={`${writingProgress?.completed ?? 0}/${writingProgress?.total ?? 0}`}
+          color="#60A5FA"
+          icon={require('../assets/images/index/write.png')}
+          onPress={() => router.push(AppRoutes.writingGame)}
+        />
+
+      </ScrollView>
+    </ImageBackground>
+  );
+}
 const styles = StyleSheet.create({
   background: {
     flex: 1,
-    width: '100%',
-    height: '100%',
+    backgroundColor: '#373858',
   },
 
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  backgroundImage: {
+    opacity: 0.8,
+    height: 'auto',
+    width: 'auto',
   },
 
-  buttonContainer: {
-    marginTop: 50,
-    alignItems: 'center',
+  container: {
+    padding: 20,
+    paddingTop: 50,
   },
 
-  button: {
-    width: 250,
-    height: 65,
+  header: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#000',
+    marginBottom: 20,
+  },
 
-    backgroundColor: '#5B6DFF', // biru
-
-    borderRadius: 30,
-
-    justifyContent: 'center',
+  card: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
 
+    paddingLeft: 20,
+    paddingRight: 0,
+
+    height: 120,
+    borderRadius: 24,
     marginBottom: 20,
 
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-
-    elevation: 8,
+    overflow: 'visible',
   },
 
-  hurufText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFE600', // kuning
+  textContainer: {
+    flex: 1,
   },
 
-  nomborText: {
+  title: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#7CFF4D', // hijau
+    fontWeight: '800',
+    color: '#222',
   },
 
-  sukuText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FF4D4D', // merah
+  subtitle: {
+    fontSize: 13,
+    color: '#333',
+    marginTop: 4,
+  },
+
+  icon: {
+    width: 130,
+    height: 130,
+    marginRight: -25,
+    marginBottom: 10,
   },
 });

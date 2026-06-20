@@ -39,7 +39,7 @@ export default function SpeechPlayScreen() {
   const audioRecorder = useAudioRecorder(SPEECH_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(audioRecorder, 100);
   const samplePlayer = useAudioPlayer(
-    letter?.audio_url ? { uri: letter.audio_url } : null
+    letter?.audio_url_full ? { uri: letter.audio_url_full } : null
   );
 
   const loadLetter = useCallback(async () => {
@@ -117,7 +117,7 @@ export default function SpeechPlayScreen() {
   };
 
   const playSample = () => {
-    if (!letter?.audio_url) {
+    if (!letter?.audio_url_full) {
       Alert.alert('Tiada audio', 'Audio rujukan belum tersedia untuk huruf ini.');
       return;
     }

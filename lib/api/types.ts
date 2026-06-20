@@ -38,6 +38,7 @@ export interface Letter {
   name: string;
   arabic_char: string;
   audio_url: string | null;
+  audio_url_full: string | null;
   reference_image: string | null;
   is_completed?: boolean;
   writing_template_url?: string | null;
@@ -52,6 +53,7 @@ export interface Attempt {
   is_correct: boolean;
   transcription?: string | null;
   audio_url?: string | null;
+  audio_url_full?: string | null;
   drawing_url?: string | null;
   ai_response?: Record<string, unknown>;
   created_at: string;

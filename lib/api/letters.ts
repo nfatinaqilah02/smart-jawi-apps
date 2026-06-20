@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '@/constants/api';
-import { getStoredToken } from '@/lib/storage';
 import { api, unwrapData } from '@/lib/api/client';
 import type { Attempt, GameType, Letter, WritingTemplateSource } from '@/lib/api/types';
+import { getStoredToken } from '@/lib/storage';
 
 interface LettersResponse {
   data: {
@@ -50,4 +50,11 @@ export async function resolveWritingTemplateSource(
 
 export function getWritingTemplateEndpoint(letterId: number): string {
   return `${API_BASE_URL}/letters/${letterId}/writing-template`;
+}
+
+export async function getLetterByNfc(card: string): Promise<{ letter: Letter; recent_attempts: Attempt[] }> {
+  const response = await api.get<LettersResponse>(`/letters/${id}`, {
+    params: gameType ? { game_type: gameType } : undefined,
+  });
+  return unwrapData(response.data);
 }

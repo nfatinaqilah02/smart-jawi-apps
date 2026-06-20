@@ -1,53 +1,68 @@
 import { useRouter } from 'expo-router';
-import {
-  ImageBackground,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 export default function BelajarScreen() {
   const router = useRouter();
 
   return (
     <ImageBackground
-      source={require('../assets/images/home_bg.png')}
+      source={require('../assets/images/index/bg1.jpg')}
       style={styles.background}
-      resizeMode="stretch"
+      imageStyle={styles.backgroundImage}
+      resizeMode="cover"
     >
-      <View style={styles.overlay}>
-        <View style={styles.buttonContainer}>
 
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/belajar_huruf')}
-          >
-            <Text style={styles.hurufText}>
-              KENAL HURUF JAWI
-            </Text>
-          </Pressable>
+      {/* PATTERN */}
+      {/* <Image
+        source={require('../assets/images/index/pattern.png')}
+        style={styles.pattern}
+        resizeMode="cover"
+      /> */}
 
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/belajar_nombor')}
-          >
-            <Text style={styles.nomborText}>
-              KENAL NOMBOR JAWI
-            </Text>
-          </Pressable>
+      {/* CONTENT */}
+      <ScrollView contentContainerStyle={styles.container}>
 
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push('/belajar_sukukata')}
-          >
-            <Text style={styles.sukuText}>
-              SUKU KATA JAWI
-            </Text>
-          </Pressable>
+        {/* TITLE */}
+        <Text style={styles.title}>Jom Belajar 📚</Text>
 
-        </View>
-      </View>
+        {/* CARDS */}
+        <Pressable
+          style={[styles.card, { backgroundColor: '#FDE047' }]}
+          onPress={() => router.push('/belajar_huruf')}
+        >
+          <Text style={styles.cardText}>Kenal Huruf Jawi</Text>
+          <Image
+            source={require('../assets/images/index/learn.png')}
+            style={styles.icon}
+            resizeMode="contain"
+          />
+        </Pressable>
+
+        <Pressable
+          style={[styles.card, { backgroundColor: '#7DD3FC' }]}
+          onPress={() => router.push('/belajar_nombor')}
+        >
+          <Text style={styles.cardText}>Kenal Nombor Jawi</Text>
+          <Image
+            source={require('../assets/images/index/game.png')}
+            style={styles.icon}
+            resizeMode="contain"
+          />
+        </Pressable>
+
+        <Pressable
+          style={[styles.card, { backgroundColor: '#86EFAC' }]}
+          onPress={() => router.push('/belajar_sukukata')}
+        >
+          <Text style={styles.cardText}>Suku Kata Jawi</Text>
+          <Image
+            source={require('../assets/images/index/music.png')}
+            style={styles.icon}
+            resizeMode="contain"
+          />
+        </Pressable>
+
+      </ScrollView>
     </ImageBackground>
   );
 }
@@ -55,60 +70,61 @@ export default function BelajarScreen() {
 const styles = StyleSheet.create({
   background: {
     flex: 1,
-    width: '100%',
-    height: '100%',
+    backgroundColor: '#373858',
   },
 
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  backgroundImage: {
+    opacity: 0.8,
+    height: 'auto',
+    width: 'auto',
   },
 
-  buttonContainer: {
-    marginTop: 50,
-    alignItems: 'center',
+  pattern: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.08,
   },
 
-  button: {
-    width: 250,
-    height: 65,
+  container: {
+    padding: 20,
+    paddingTop: 50,
+  },
 
-    backgroundColor: '#5B6DFF', // biru
-
-    borderRadius: 30,
-
-    justifyContent: 'center',
-    alignItems: 'center',
-
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#000',
     marginBottom: 20,
+  },
+
+  card: {
+    height: 110,
+    borderRadius: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+
+    paddingHorizontal: 16,
+    marginBottom: 16,
 
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-
-    elevation: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
   },
 
-  hurufText: {
+  cardText: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFE600', // kuning
+    fontWeight: '800',
+    color: '#222',
+    flex: 1,
   },
 
-  nomborText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#7CFF4D', // hijau
-  },
-
-  sukuText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FF4D4D', // merah
+  icon: {
+    width: 80,
+    height: 80,
   },
 });

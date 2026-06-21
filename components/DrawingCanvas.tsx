@@ -5,13 +5,12 @@ import {
   useRef,
   useState,
   type ComponentRef,
-  type LayoutChangeEvent,
 } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
-import ViewShot from 'react-native-view-shot';
 
+import { isCanvasReady, type CanvasLayout } from '@/lib/canvas/export-drawing';
 import type { WritingGuide, WritingTemplateSource } from '@/lib/api/types';
 
 export interface DrawingCanvasHandle {
@@ -23,11 +22,6 @@ export interface DrawingCanvasHandle {
 interface Point {
   x: number;
   y: number;
-}
-
-interface CanvasLayout {
-  width: number;
-  height: number;
 }
 
 interface DrawingCanvasProps {
@@ -63,12 +57,36 @@ function pointsToPath(points: Point[]): string {
   return path;
 }
 
+function captureSvgPng(
+  svgRef: ComponentRef<typeof Svg> | null,
+  layout: CanvasLayout
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!svgRef) {
+      resolve(null);
+      return;
+    }
+
+    svgRef.toDataURL(
+      (base64) => {
+        if (!base64) {
+          resolve(null);
+          return;
+        }
+        resolve(`data:image/png;base64,${base64}`);
+      },
+      { width: layout.width, height: layout.height }
+    );
+  });
+}
+
 export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
   function DrawingCanvas(
     { templateSource, writingGuide, onDrawingStart, onDrawingEnd },
     ref
   ) {
-    const viewShotRef = useRef<ComponentRef<typeof ViewShot>>(null);
+    const svgRef = useRef<ComponentRef<typeof Svg>>(null);
+    const pathsRef = useRef<string[]>([]);
     const [layout, setLayout] = useState<CanvasLayout>({ width: 0, height: 0 });
     const [finishedPaths, setFinishedPaths] = useState<string[]>([]);
     const [activePath, setActivePath] = useState('');
@@ -77,13 +95,19 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
 
     const inkColor = writingGuide?.ink_color ?? DEFAULT_INK_COLOR;
     const strokeWidth = writingGuide?.ink_stroke_width ?? DEFAULT_STROKE_WIDTH;
+    const ready = isCanvasReady(layout);
 
     useImperativeHandle(ref, () => ({
       async capture() {
-        return viewShotRef.current?.capture?.() ?? null;
+        if (!ready || strokeCountRef.current === 0) {
+          return null;
+        }
+
+        return captureSvgPng(svgRef.current, layout);
       },
       clear() {
         currentPoints.current = [];
+        pathsRef.current = [];
         strokeCountRef.current = 0;
         setActivePath('');
         setFinishedPaths([]);
@@ -110,7 +134,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
       })
       .onUpdate((event) => {
         const point = { x: event.x, y: event.y };
-        const lastPoint = currentPoints.current[currentPoints.current.length - 1];
+        const lastPoint = currentPoints.current.at(-1);
 
         if (lastPoint && distance(lastPoint, point) < MIN_POINT_DISTANCE) {
           return;
@@ -123,7 +147,8 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
         const finished = pointsToPath(currentPoints.current);
         if (finished) {
           strokeCountRef.current += 1;
-          setFinishedPaths((prev) => [...prev, finished]);
+          pathsRef.current = [...pathsRef.current, finished];
+          setFinishedPaths(pathsRef.current);
         }
         currentPoints.current = [];
         setActivePath('');
@@ -131,11 +156,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
       })
       .runOnJS(true);
 
-    const isReady = layout.width > 0 && layout.height > 0;
-
     return (
       <View style={styles.wrapper} onLayout={handleLayout}>
-        {templateSource && isReady ? (
+        {templateSource && ready ? (
           <Image
             source={{
               uri: templateSource.uri,
@@ -147,41 +170,39 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>
           />
         ) : null}
 
-        {isReady ? (
-          <ViewShot
-            ref={viewShotRef}
-            style={[styles.drawingLayer, layout]}
-            collapsable={false}
-            options={{ format: 'png', quality: 1, result: 'tmpfile' }}
-          >
-            <GestureDetector gesture={panGesture}>
-              <View style={[styles.strokeSurface, layout]}>
-                <Svg width={layout.width} height={layout.height}>
-                  {finishedPaths.map((path, index) => (
-                    <Path
-                      key={`finished-${index}`}
-                      d={path}
-                      stroke={inkColor}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                  ))}
-                  {activePath ? (
-                    <Path
-                      d={activePath}
-                      stroke={inkColor}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                  ) : null}
-                </Svg>
-              </View>
-            </GestureDetector>
-          </ViewShot>
+        {ready ? (
+          <GestureDetector gesture={panGesture}>
+            <View style={[styles.drawingLayer, layout]} collapsable={false}>
+              <Svg
+                ref={svgRef}
+                width={layout.width}
+                height={layout.height}
+                style={styles.svg}
+              >
+                {finishedPaths.map((path, index) => (
+                  <Path
+                    key={`finished-${index}`}
+                    d={path}
+                    stroke={inkColor}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                ))}
+                {activePath ? (
+                  <Path
+                    d={activePath}
+                    stroke={inkColor}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                ) : null}
+              </Svg>
+            </View>
+          </GestureDetector>
         ) : null}
       </View>
     );
@@ -200,13 +221,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
+    zIndex: 1,
   },
   drawingLayer: {
     position: 'absolute',
     left: 0,
     top: 0,
+    zIndex: 2,
+    backgroundColor: 'transparent',
   },
-  strokeSurface: {
+  svg: {
     backgroundColor: 'transparent',
   },
 });

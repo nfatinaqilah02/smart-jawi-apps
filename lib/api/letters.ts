@@ -9,6 +9,12 @@ interface LettersResponse {
   };
 }
 
+interface LetterResponse {
+  data: {
+    letter: Letter
+  }
+}
+
 interface LetterDetailResponse {
   data: {
     letter: Letter;
@@ -52,9 +58,10 @@ export function getWritingTemplateEndpoint(letterId: number): string {
   return `${API_BASE_URL}/letters/${letterId}/writing-template`;
 }
 
-export async function getLetterByNfc(card: string): Promise<{ letter: Letter; recent_attempts: Attempt[] }> {
-  const response = await api.get<LettersResponse>(`/letters/${id}`, {
-    params: gameType ? { game_type: gameType } : undefined,
+export async function getLetterByNfc(card: string): Promise<Letter> {
+  const response = await api.post<LetterResponse>(`/letters/nfc`, {
+    card,
   });
-  return unwrapData(response.data);
+
+  return response.data.data.letter;
 }

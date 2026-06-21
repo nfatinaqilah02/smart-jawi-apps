@@ -8,12 +8,17 @@ import { getStoredToken } from '@/lib/storage';
 
 function normalizeUri(uri: string): string {
   if (
-    Platform.OS === 'android' &&
-    !uri.startsWith('file://') &&
-    !uri.startsWith('content://')
+    uri.startsWith('file://') ||
+    uri.startsWith('content://') ||
+    uri.startsWith('data:')
   ) {
+    return uri;
+  }
+
+  if (uri.startsWith('/')) {
     return `file://${uri}`;
   }
+
   return uri;
 }
 
@@ -24,15 +29,24 @@ async function appendWebFile(
   fallbackName: string,
   fallbackMime: string
 ): Promise<void> {
-  const response = await fetch(uri);
-  const blob = await response.blob();
+  let blob: Blob;
+
+  if (uri.startsWith('data:')) {
+    const response = await fetch(uri);
+    blob = await response.blob();
+  } else {
+    const response = await fetch(uri);
+    blob = await response.blob();
+  }
 
   if (blob.size === 0) {
     throw new Error('Fail kosong. Sila cuba semula.');
   }
 
   const mimeType = blob.type || fallbackMime;
-  const name = fileNameForMime(mimeType, fallbackName);
+  const name = mimeType.startsWith('image/')
+    ? fallbackName
+    : fileNameForMime(mimeType, fallbackName);
   form.append(field, new File([blob], name, { type: mimeType }));
 }
 
@@ -51,7 +65,7 @@ export async function appendUploadFile(
   const normalizedUri = normalizeUri(uri);
   const info = await FileSystem.getInfoAsync(normalizedUri);
   if (!info.exists) {
-    throw new Error('Fail rakaman tidak dijumpai. Sila cuba rakam semula.');
+    throw new Error('Fail lukisan tidak dijumpai. Sila cuba lukis semula.');
   }
 
   const uploadFile = new ExpoFile(normalizedUri);
@@ -70,7 +84,7 @@ async function uploadNativeMultipart<T>(
 
   const info = await FileSystem.getInfoAsync(normalizedUri);
   if (!info.exists) {
-    throw new Error('Fail rakaman tidak dijumpai. Sila cuba rakam semula.');
+    throw new Error('Fail lukisan tidak dijumpai. Sila cuba lukis semula.');
   }
 
   const result = await FileSystem.uploadAsync(`${API_BASE_URL}${path}`, normalizedUri, {
